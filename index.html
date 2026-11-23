@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cozy Quest Log - Energy Prototype V7</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgWarm: '#FDFBF7',
+                        cardBg: '#FFFFFF',
+                        textMain: '#4A4036',
+                        textMuted: '#8C8279',
+                        sage: '#7C9082',
+                        sageLight: '#E8EFEA',
+                        wood: '#C1A58D',
+                        woodLight: '#F3EFE9',
+                        alert: '#D98A7B',
+                        alertLight: '#FBEBE8',
+                        urgent: '#E5989B',
+                        urgentLight: '#FFEDEE'
+                    },
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(74, 64, 54, 0.08)',
+                        'inner-soft': 'inset 0 2px 4px 0 rgba(74, 64, 54, 0.04)'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #4A4036;
+            background-image: radial-gradient(#C1A58D 0.5px, transparent 0.5px);
+            background-size: 24px 24px;
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .slide-up { animation: slideUp 0.4s ease-out forwards; opacity: 0; transform: translateY(20px); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .quest-expanded { max-height: 2000px; opacity: 1; margin-top: 1rem; }
+        .quest-collapsed { max-height: 0; opacity: 0; margin-top: 0; overflow: hidden; }
+        
+        .progress-fill { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.5s ease; }
+        
+        .sleeping-task {
+            opacity: 0.6;
+            filter: grayscale(80%);
+            transition: all 0.5s ease;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- VIEW 1: WEATHER CHECK-IN -->
+    <div id="view-checkin" class="min-h-screen flex flex-col items-center justify-center p-6 relative z-10 fade-in">
+        <div class="max-w-2xl w-full text-center space-y-8">
+            <div>
+                <h1 class="text-3xl sm:text-4xl font-bold text-textMain mb-3">Welcome to your Spawn Point.</h1>
+                <p class="text-lg text-textMuted">Before we load today's quests, what is your mental weather?</p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                <button onclick="selectWeather('Rainbow', 100, '🌈')" class="group flex flex-col items-center p-4 rounded-2xl bg-cardBg border-2 border-transparent hover:border-sage hover:shadow-soft transition-all slide-up" style="animation-delay: 0.1s;">
+                    <span class="text-4xl mb-2 group-hover:scale-110 transition-transform">🌈</span>
+                    <span class="font-bold text-textMain">Rainbow</span>
+                    <span class="text-xs text-textMuted mt-1">100%</span>
+                </button>
+                <button onclick="selectWeather('Sun', 80, '☀️')" class="group flex flex-col items-center p-4 rounded-2xl bg-cardBg border-2 border-transparent hover:border-sage hover:shadow-soft transition-all slide-up" style="animation-delay: 0.2s;">
+                    <span class="text-4xl mb-2 group-hover:scale-110 transition-transform">☀️</span>
+                    <span class="font-bold text-textMain">Sun</span>
+                    <span class="text-xs text-textMuted mt-1">80%</span>
+                </button>
+                <button onclick="selectWeather('Cloudy', 60, '☁️')" class="group flex flex-col items-center p-4 rounded-2xl bg-cardBg border-2 border-transparent hover:border-wood hover:shadow-soft transition-all slide-up" style="animation-delay: 0.3s;">
+                    <span class="text-4xl mb-2 group-hover:scale-110 transition-transform">☁️</span>
+                    <span class="font-bold text-textMain">Cloudy</span>
+                    <span class="text-xs text-textMuted mt-1">60%</span>
+                </button>
+                <button onclick="selectWeather('Rain', 30, '🌧️')" class="group flex flex-col items-center p-4 rounded-2xl bg-cardBg border-2 border-transparent hover:border-gray-400 hover:shadow-soft transition-all slide-up" style="animation-delay: 0.4s;">
+                    <span class="text-4xl mb-2 group-hover:scale-110 transition-transform">🌧️</span>
+                    <span class="font-bold text-textMain">Rain</span>
+                    <span class="text-xs text-textMuted mt-1">30%</span>
+                </button>
+                <button onclick="selectWeather('Thunderstorm', 10, '⛈️')" class="group flex flex-col items-center p-4 rounded-2xl bg-cardBg border-2 border-transparent hover:border-gray-500 hover:shadow-soft transition-all slide-up col-span-2 sm:col-span-1" style="animation-delay: 0.5s;">
+                    <span class="text-4xl mb-2 group-hover:scale-110 transition-transform">⛈️</span>
+                    <span class="font-bold text-textMain text-sm">Thunderstorm</span>
+                    <span class="text-xs text-textMuted mt-1">10%</span>
+                </button>
+            </div>
+            
+            <div class="pt-12 slide-up" style="animation-delay: 0.6s;">
+                <button onclick="confirmSOS()" class="text-sm font-bold text-urgent/80 hover:text-urgent border border-urgent/30 hover:bg-urgentLight px-6 py-2 rounded-full transition-colors flex items-center gap-2 mx-auto shadow-sm">
+                    <span>🛡️</span> Engage SOS Mode (Bare Minimum)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 2: MAIN DASHBOARD -->
+    <div id="view-dashboard" class="hidden flex-col min-h-screen">
+        
+        <nav class="bg-cardBg border-b border-woodLight sticky top-0 z-40 shadow-sm">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="font-bold text-textMain flex items-center gap-2">
+                    <span class="text-xl">🌿</span>
+                    <span class="hidden sm:inline">Cozy Quest Log</span>
+                </div>
+                
+                <div class="flex items-center gap-3 sm:gap-4 bg-bgWarm pl-3 pr-4 py-1.5 rounded-full border border-woodLight shadow-inner-soft">
+                    <div class="flex items-center gap-2 pr-3 sm:pr-4 border-r border-wood/30">
+                        <span id="nav-weather-icon" class="text-lg"></span>
+                    </div>
+                    <div class="flex items-center gap-2 w-32 sm:w-40 relative group cursor-help">
+                        <span class="text-xs text-textMuted font-bold hidden sm:inline">Energy</span>
+                        <div class="h-3 w-full bg-woodLight rounded-full overflow-hidden shadow-inner-soft relative">
+                            <div id="nav-energy-bar" class="h-full bg-sage progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] bg-textMain text-bgWarm px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                            <span id="energy-number"></span>% Remaining
+                        </div>
+                    </div>
+                    <button onclick="resetDemo()" class="text-xs text-wood hover:text-textMain font-bold underline">Reset</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-10">
+            
+            <div id="dashboard-message" class="bg-sageLight text-sage p-4 rounded-2xl border border-sage/20 font-medium text-sm text-center shadow-sm transition-all">
+                <!-- Dynamic Message -->
+            </div>
+
+            <!-- Active Quests -->
+            <section>
+                <div class="flex justify-between items-end mb-4">
+                    <h2 class="text-2xl font-bold text-textMain">Active Quests</h2>
+                    <button id="btn-add-quest" onclick="triggerAddQuest()" class="text-sm font-bold text-sage bg-sageLight px-4 py-1.5 rounded-full border border-sage/20 transition-all hover:bg-sage hover:text-white flex items-center gap-1 shadow-sm">
+                        <span>+</span> New Quest
+                    </button>
+                </div>
+                <div id="active-quest-container" class="space-y-4">
+                    <!-- Populated by JS -->
+                </div>
+            </section>
+
+            <!-- Sleeping Quests (TOGGLE) -->
+            <section class="pt-8 border-t border-woodLight">
+                <div class="flex justify-between items-end mb-4 cursor-pointer group" onclick="toggleSleepingQuests()">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl font-bold text-textMuted group-hover:text-textMain transition-colors">Sleeping Quests</h2>
+                        <span class="text-lg">💤</span>
+                        <span id="sleeping-toggle-icon" class="text-sm text-textMuted font-bold bg-woodLight w-6 h-6 flex items-center justify-center rounded-full transition-transform">+</span>
+                    </div>
+                    <span id="sleeping-count" class="text-sm font-bold text-wood bg-woodLight px-3 py-1 rounded-full border border-wood/20">0 resting</span>
+                </div>
+                
+                <div id="sleeping-quest-wrapper" class="quest-collapsed transition-all duration-300">
+                    <p class="text-xs text-textMuted mb-4">These tasks require more energy than you currently have. They are safely paused and rescheduled without penalty.</p>
+                    <div id="sleeping-quest-container" class="space-y-3">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Prototype State
+        let state = {
+            weatherText: null,
+            weatherIcon: null,
+            energyLevel: 0,
+            isSOS: false
+        };
+
+        // Strict Predefined Tiers
+        const TIER = {
+            RECOV_MICRO: { cost: 5, label: "Micro-Break", isRecovery: true },
+            RECOV_DETACH: { cost: 10, label: "Detachment", isRecovery: true },
+            RECOV_MASTERY: { cost: 15, label: "Relaxation", isRecovery: true },
+            DRAIN_MICRO: { cost: 5, label: "Micro Task", isRecovery: false },
+            DRAIN_MED: { cost: 15, label: "Medium Task", isRecovery: false },
+            DRAIN_HEAVY: { cost: 30, label: "Heavy Task", isRecovery: false }
+        };
+
+        // Master Quest List
+        const allQuests = [
+            { 
+                id: 1, title: "Drink a full glass of water", category: "Wellness", icon: "💧",
+                tier: TIER.RECOV_MICRO, isUrgent: false,
+                microTasks: ["Get a clean glass", "Drink it all"] 
+            },
+            { 
+                id: 2, title: "Screen-free meal", category: "Wellness", icon: "🍲",
+                tier: TIER.RECOV_DETACH, isUrgent: false,
+                microTasks: ["Prepare food", "Eat without phone"] 
+            },
+            { 
+                id: 3, title: "Play cozy video game", category: "Recharge", icon: "🎮",
+                tier: TIER.RECOV_MASTERY, isUrgent: false,
+                microTasks: ["Launch game", "Play for 30 mins"] 
+            },
+            { 
+                id: 4, title: "Final Essay Submission", category: "Academics", icon: "📝",
+                tier: TIER.DRAIN_HEAVY, isUrgent: true, // URGENT EDGE CASE
+                microTasks: ["Write introduction", "Write body paragraphs", "Proofread and Submit"],
+                compressedTitle: "Submit Essay Outline (Survival Mode)",
+                compressedMicroTasks: ["Draft bullet points only", "Email professor explaining situation", "Submit partial work"]
+            },
+            { 
+                id: 5, title: "JLPT N2 Mock Exam", category: "Language", icon: "🇯🇵",
+                tier: TIER.DRAIN_HEAVY, isUrgent: false,
+                microTasks: ["Set 120 min timer", "Complete Grammar", "Complete Reading"] 
+            },
+            { 
+                id: 6, title: "Language Institute Admin Shift", category: "Part-Time", icon: "🏢",
+                tier: TIER.DRAIN_MED, isUrgent: false,
+                microTasks: ["Log in portal", "Reply to students", "Issue certificates"] 
+            },
+            { 
+                id: 7, title: "Reply to recruiter email", category: "Job Prep", icon: "✉️",
+                tier: TIER.DRAIN_MICRO, isUrgent: true, // URGENT
+                microTasks: ["Draft email", "Send"],
+                compressedTitle: "Send quick acknowledgement",
+                compressedMicroTasks: ["Send 1-sentence reply: 'Received, will follow up tomorrow'"]
+            },
+            { 
+                id: 8, title: "Read Chapter 4", category: "Academics", icon: "📖",
+                tier: TIER.DRAIN_MED, isUrgent: false,
+                microTasks: ["Open book", "Read 20 pages", "Write summary"] 
+            }
+        ];
+
+        let dailyQuests = [];
+
+        function initDailyQuests() {
+            // Load all for the demo to show the filter system in action
+            dailyQuests = JSON.parse(JSON.stringify(allQuests));
+            dailyQuests.forEach(q => {
+                q.completedMicroTasks = new Array(q.microTasks.length).fill(false);
+                q.isCompressedActive = false; // Tracks if it's in survival mode
+            });
+        }
+        initDailyQuests();
+
+        function selectWeather(text, energy, icon) {
+            state.isSOS = false;
+            state.weatherText = text;
+            state.energyLevel = energy;
+            state.weatherIcon = icon;
+            transitionToDashboard();
+        }
+
+        function confirmSOS() {
+            const isConfirmed = window.confirm("🚨 WARNING: SOS MODE\n\nAre you sure you want to engage SOS Mode? \n\nThis will lock all non-essential academic and work quests to protect your mental energy, leaving only bare-minimum survival tasks.\n\nPlease use this only when you are truly overwhelmed.");
+            
+            if (isConfirmed) {
+                state.isSOS = true;
+                state.weatherText = "SOS";
+                state.weatherIcon = "🛡️";
+                state.energyLevel = 10;
+                transitionToDashboard();
+            }
+        }
+        
+        function triggerAddQuest() {
+            alert("✨ [Demo] This would open the 'Plant a New Quest' menu to let you customize the title, category, and energy cost.\n\n(UI for this is simulated in the prototype.)");
+        }
+
+        function transitionToDashboard() {
+            document.getElementById('view-checkin').classList.add('hidden');
+            const dash = document.getElementById('view-dashboard');
+            dash.classList.remove('hidden');
+            dash.classList.add('fade-in');
+            document.getElementById('nav-weather-icon').innerText = state.weatherIcon;
+            
+            updateEnergyUI();
+            renderDashboard();
+        }
+
+        function resetDemo() {
+            location.reload();
+        }
+
+        function toggleSleepingQuests() {
+            const wrapper = document.getElementById('sleeping-quest-wrapper');
+            const icon = document.getElementById('sleeping-toggle-icon');
+            if (wrapper.classList.contains('quest-collapsed')) {
+                wrapper.classList.remove('quest-collapsed');
+                wrapper.classList.add('quest-expanded');
+                icon.innerText = '-';
+            } else {
+                wrapper.classList.add('quest-collapsed');
+                wrapper.classList.remove('quest-expanded');
+                icon.innerText = '+';
+            }
+        }
+
+        function updateEnergyUI() {
+            const eBar = document.getElementById('nav-energy-bar');
+            document.getElementById('energy-number').innerText = Math.round(state.energyLevel);
+            eBar.style.width = `${state.energyLevel}%`;
+            
+            if (state.energyLevel <= 30) {
+                eBar.className = "h-full bg-urgent progress-fill";
+            } else if (state.energyLevel <= 60) {
+                eBar.className = "h-full bg-wood progress-fill";
+            } else {
+                eBar.className = "h-full bg-sage progress-fill";
+            }
+        }
+
+        function renderDashboard() {
+            let activeQuests = [];
+            let sleepingQuests = [];
+            let compressedCount = 0;
+
+            // CORE ROUTING LOGIC
+            dailyQuests.forEach(q => {
+                q.isCompressedActive = false; // Reset state
+
+                if (state.isSOS) {
+                    if (q.tier.isRecovery) {
+                        activeQuests.push(q);
+                    } else if (q.isUrgent) {
+                        q.isCompressedActive = true;
+                        compressedCount++;
+                        activeQuests.push(q);
+                    } else {
+                        sleepingQuests.push(q);
+                    }
+                } else {
+                    if (q.tier.isRecovery) {
+                        activeQuests.push(q);
+                    } else {
+                        if (state.energyLevel >= q.tier.cost) {
+                            activeQuests.push(q);
+                        } else {
+                            // "Survival Compression" Edge Case
+                            if (q.isUrgent) {
+                                q.isCompressedActive = true;
+                                compressedCount++;
+                                activeQuests.push(q);
+                            } else {
+                                sleepingQuests.push(q);
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Update Messages
+            const msgBox = document.getElementById('dashboard-message');
+            if (state.isSOS) {
+                msgBox.className = "bg-urgent/10 text-urgent p-4 rounded-2xl border border-urgent/20 font-bold text-sm text-center shadow-sm";
+                msgBox.innerHTML = `🛡️ <strong>SOS Override.</strong> Only recovery and bare-minimum survival tasks are active.`;
+            } else if (compressedCount > 0) {
+                msgBox.className = "bg-urgentLight text-urgent p-4 rounded-2xl border border-urgent/30 font-bold text-sm text-center shadow-sm";
+                msgBox.innerHTML = `⚠️ Low energy detected. <strong>${compressedCount} urgent task(s)</strong> have been compressed into "Survival Mode" to prioritize completion over perfection.`;
+            } else {
+                msgBox.className = "bg-sageLight text-sage p-4 rounded-2xl border border-sage/20 font-bold text-sm text-center shadow-sm";
+                msgBox.innerHTML = `✨ All clear. Tasks are balancing smoothly.`;
+            }
+
+            document.getElementById('sleeping-count').innerText = `${sleepingQuests.length} resting`;
+
+            const activeContainer = document.getElementById('active-quest-container');
+            activeContainer.innerHTML = activeQuests.map(q => generateQuestHTML(q, true)).join('');
+
+            const sleepingContainer = document.getElementById('sleeping-quest-container');
+            sleepingContainer.innerHTML = sleepingQuests.map(q => generateQuestHTML(q, false)).join('');
+            
+            // Weather-Gating Logic for "New Quest" Button
+            const addBtn = document.getElementById('btn-add-quest');
+            if (addBtn) {
+                if (state.energyLevel <= 30 || state.isSOS) {
+                    addBtn.classList.add('opacity-40', 'cursor-not-allowed', 'grayscale');
+                    addBtn.classList.remove('hover:bg-sage', 'hover:text-white');
+                    addBtn.onclick = () => alert("⚠️ Weather-Gating Active:\n\nYour energy is too low (30% or less). The system has disabled the 'New Quest' button to prevent you from taking on too much and getting overwhelmed. Focus on resting!");
+                } else {
+                    addBtn.classList.remove('opacity-40', 'cursor-not-allowed', 'grayscale');
+                    addBtn.classList.add('hover:bg-sage', 'hover:text-white');
+                    addBtn.onclick = triggerAddQuest;
+                }
+            }
+        }
+
+        function generateQuestHTML(quest, isActive) {
+            const isRecov = quest.tier.isRecovery;
+            const isComp = quest.isCompressedActive;
+            
+            let borderClass = isRecov ? 'border-sage/40 border-l-4 bg-cardBg' : 'border-woodLight border-2 bg-cardBg';
+            if (isComp) borderClass = 'border-urgent/50 border-l-4 bg-urgentLight/20'; // Highlight compressed tasks
+            
+            const sleepClass = isActive ? '' : 'sleeping-task pointer-events-none';
+
+            let title = isComp ? quest.compressedTitle : quest.title;
+            let tasks = isComp ? quest.compressedMicroTasks : quest.microTasks;
+            
+            let microHtml = '';
+            if (isActive) {
+                microHtml = tasks.map((mt, index) => {
+                    const isChecked = quest.completedMicroTasks[index];
+                    const boxClass = isChecked ? (isRecov ? 'bg-sage border-sage' : (isComp ? 'bg-urgent border-urgent' : 'bg-wood border-wood')) : 'border-wood';
+                    const textClass = isChecked ? 'line-through text-textMuted' : 'text-textMain';
+                    const checkMark = isChecked ? '✓' : '';
+                    
+                    // Division Logic
+                    let displayCost = isComp ? Math.floor(state.energyLevel) : quest.tier.cost;
+                    if (isComp && state.energyLevel === 0) displayCost = 0; // Edge case
+                    
+                    let stepCostVal = (displayCost / tasks.length).toFixed(1);
+                    if (stepCostVal.endsWith('.0')) stepCostVal = parseInt(stepCostVal);
+                    
+                    let stepCostStr = isRecov ? `+${stepCostVal}%` : `-${stepCostVal}%`;
+                    let costColor = isRecov ? 'text-sage' : (isComp ? 'text-urgent' : 'text-wood');
+
+                    return `
+                        <div class="flex items-center justify-between p-2 hover:bg-bgWarm rounded-xl cursor-pointer group transition-colors" onclick="toggleMicroTask(${quest.id}, ${index})">
+                            <div class="flex items-center gap-3">
+                                <div class="w-5 h-5 rounded border-2 flex-shrink-0 transition-colors flex items-center justify-center text-white text-xs ${boxClass}">
+                                    ${checkMark}
+                                </div>
+                                <span class="text-sm font-medium transition-all ${textClass}">${mt}</span>
+                            </div>
+                            <span class="text-[10px] font-bold ${costColor} opacity-0 group-hover:opacity-100 transition-opacity">⚡ ${stepCostStr}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            return `
+                <div class="rounded-2xl p-5 shadow-sm transition-all hover:shadow-soft ${borderClass} ${sleepClass}">
+                    <div class="flex items-center justify-between ${isActive ? 'cursor-pointer' : ''}" onclick="${isActive ? `toggleQuestDetails(${quest.id})` : ''}">
+                        <div class="flex items-center gap-4">
+                            <div class="text-3xl bg-bgWarm w-14 h-14 flex items-center justify-center rounded-2xl border border-woodLight relative">
+                                ${quest.icon}
+                                ${!isActive ? '<div class="absolute -top-2 -right-2 text-xl">🔒</div>' : ''}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-bgWarm border border-woodLight text-textMain">
+                                        ${quest.category}
+                                    </span>
+                                    ${isRecov ? `<span class="text-xs text-sage font-bold flex items-center gap-1">🛡️ ${quest.tier.label}</span>` : ''}
+                                    ${isComp ? `<span class="text-xs text-urgent font-bold flex items-center gap-1">⚠️ Survival Compressed</span>` : ''}
+                                    ${(!isRecov && !isComp && isActive) ? `<span class="text-xs text-wood font-bold">⚡ Costs ${quest.tier.cost}%</span>` : ''}
+                                    ${!isActive ? `<span class="text-xs text-textMuted font-bold">Requires ${quest.tier.cost}%</span>` : ''}
+                                </div>
+                                <h3 class="font-bold text-textMain text-lg">${title}</h3>
+                            </div>
+                        </div>
+                        ${isActive ? `
+                        <div class="text-wood font-bold bg-woodLight w-8 h-8 flex items-center justify-center rounded-full transition-transform" id="icon-${quest.id}">
+                            +
+                        </div>` : ''}
+                    </div>
+                    
+                    ${isActive ? `
+                    <div id="details-${quest.id}" class="quest-collapsed transition-all duration-300 ml-[4.5rem]">
+                        <div class="pt-3 border-t border-woodLight">
+                            <div class="space-y-1">
+                                ${microHtml}
+                            </div>
+                        </div>
+                    </div>` : ''}
+                </div>
+            `;
+        }
+
+        function toggleQuestDetails(id) {
+            const details = document.getElementById(`details-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            if (!details) return;
+            
+            if (details.classList.contains('quest-collapsed')) {
+                details.classList.remove('quest-collapsed');
+                details.classList.add('quest-expanded');
+                icon.innerText = '-';
+            } else {
+                details.classList.add('quest-collapsed');
+                details.classList.remove('quest-expanded');
+                icon.innerText = '+';
+            }
+        }
+
+        function toggleMicroTask(questId, index) {
+            const quest = dailyQuests.find(q => q.id === questId);
+            const wasCompleted = quest.completedMicroTasks[index];
+            quest.completedMicroTasks[index] = !wasCompleted;
+
+            // Math execution
+            let tasksArray = quest.isCompressedActive ? quest.compressedMicroTasks : quest.microTasks;
+            
+            // If compressed, we map the remaining energy as the cost to "drain them to zero" but allow completion
+            let totalCost = quest.tier.cost;
+            if (quest.isCompressedActive) {
+                totalCost = Math.min(state.energyLevel, 10); // arbitrary max drain for compressed tasks so it doesn't instantly kill them if they have 30%
+            }
+
+            let stepCost = totalCost / tasksArray.length;
+            
+            if (quest.tier.isRecovery) {
+                state.energyLevel += wasCompleted ? -stepCost : stepCost;
+            } else {
+                state.energyLevel += wasCompleted ? stepCost : -stepCost;
+            }
+
+            // Clamp 0-100
+            state.energyLevel = Math.max(0, Math.min(100, state.energyLevel));
+
+            updateEnergyUI();
+            
+            setTimeout(() => {
+                renderDashboard();
+                const details = document.getElementById(`details-${questId}`);
+                const icon = document.getElementById(`icon-${questId}`);
+                if (details && icon) {
+                    details.classList.remove('quest-collapsed');
+                    details.classList.add('quest-expanded');
+                    icon.innerText = '-';
+                }
+            }, 150);
+        }
+    </script>
+</body>
+</html>
